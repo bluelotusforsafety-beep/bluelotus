@@ -1,0 +1,90 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/admin/bootstrap.php';
+
+$ready = db_ready();
+$groups = [];
+
+if ($ready) {
+    $general = site_faqs();
+    if ($general) {
+        $groups[] = ['eyebrow' => 'General', 'title' => 'Working with us', 'faqs' => $general];
+    }
+    foreach (all_categories() as $category) {
+        $items = [];
+        foreach (($category['faqs'] ?? []) as $faq) {
+            $q = trim((string) ($faq['q'] ?? ''));
+            $a = trim((string) ($faq['a'] ?? ''));
+            if ($q !== '' && $a !== '') {
+                $items[] = ['q' => $q, 'a' => $a];
+            }
+        }
+        if ($items) {
+            $groups[] = [
+                'eyebrow' => 'Category',
+                'title' => $category['name'],
+                'href' => category_path($category['id']),
+                'faqs' => $items,
+            ];
+        }
+    }
+}
+
+$schemaFaqs = [];
+foreach ($groups as $group) {
+    foreach ($group['faqs'] as $faq) {
+        $schemaFaqs[] = $faq;
+    }
+}
+
+$faqCopy = page_copy('faq');
+$crumbs = ['Home' => '/', 'FAQ' => null];
+
+page_head([
+    'title' => 'Frequently Asked Questions',
+    'description' => 'Answers on supply coverage, installation, bulk orders, certification, quotes, and emergency support from ' . brand_name() . '.',
+    'canonical' => 'faq',
+    'breadcrumbs' => $crumbs,
+    'schema' => array_values(array_filter([schema_faq($schemaFaqs)])),
+]);
+?>
+<?php render_page_banner($faqCopy, $crumbs); ?>
+
+<section class="section">
+  <div class="container">
+    <?php if ($groups): ?>
+      <div class="faq-page">
+        <div class="faq-groups">
+          <?php foreach ($groups as $group): ?>
+            <div class="faq-group">
+              <span class="eyebrow"><?= e($group['eyebrow']) ?></span>
+              <h2 class="section-title mt-2">
+                <?php if (!empty($group['href'])): ?>
+                  <a href="<?= e($group['href']) ?>"><?= e($group['title']) ?></a>
+                <?php else: ?>
+                  <?= e($group['title']) ?>
+                <?php endif; ?>
+              </h2>
+              <div class="faq-list mt-4">
+                <?php foreach ($group['faqs'] as $faq): ?>
+                  <details class="faq-item">
+                    <summary><?= e($faq['q']) ?></summary>
+                    <p><?= e($faq['a']) ?></p>
+                  </details>
+                <?php endforeach; ?>
+              </div>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    <?php else: ?>
+      <?= render_empty_state(
+          'No questions published yet.',
+          "Ask us anything — we'll answer directly and add it here.",
+          [['label' => 'Ask our team', 'href' => 'contact', 'primary' => true]]
+      ) ?>
+    <?php endif; ?>
+  </div>
+</section>
+
+<?php page_foot(); ?>

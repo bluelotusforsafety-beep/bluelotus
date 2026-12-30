@@ -1,0 +1,95 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/admin/bootstrap.php';
+
+$leadersHtml = db_ready() ? render_leadership_cards() : '';
+$leadership = db_ready() ? all_leadership() : [];
+$about = page_copy('about');
+$crumbs = ['Home' => '/', 'About Us' => null];
+
+$team = [];
+foreach ($leadership as $person) {
+    if (($person['name'] ?? '') === '') {
+        continue;
+    }
+    $team[] = array_filter([
+        '@type' => 'Person',
+        'name' => (string) $person['name'],
+        'jobTitle' => (string) ($person['designation'] ?? ''),
+        'description' => (string) ($person['background'] ?? ''),
+        'image' => $person['image'] !== '' ? seo_image((string) $person['image']) : null,
+        'sameAs' => $person['linkedin'] !== '' ? [(string) $person['linkedin']] : null,
+    ]);
+}
+
+$aboutPage = array_filter([
+    '@type' => 'AboutPage',
+    '@id' => seo_url('about') . '#webpage',
+    'url' => seo_url('about'),
+    'name' => 'About Us',
+    'isPartOf' => ['@id' => seo_url('#website')],
+    'about' => ['@id' => seo_url('#organization')],
+    'mainEntity' => ['@id' => seo_url('#organization')],
+]);
+
+page_head([
+    'title' => 'About Us',
+    'description' => 'Bluelotus Infrasafety has equipped over 4,200 sites across India with certified fire, road, and industrial safety systems since 2011.',
+    'canonical' => 'about',
+    'breadcrumbs' => $crumbs,
+    'schema' => array_values(array_filter([$aboutPage, $team ? ['@type' => 'ItemList', 'name' => 'Leadership', 'itemListElement' => $team] : null])),
+]);
+?>
+<?php render_page_banner($about, $crumbs); ?>
+
+<section class="section">
+  <div class="container">
+    <div class="grid grid-2 split">
+      <div data-reveal>
+        <span class="eyebrow"><?= e(page_text($about, 'storyEyebrow')) ?></span>
+        <h2 class="section-title"><?= e(page_text($about, 'storyTitle')) ?></h2>
+        <p class="section-sub mt-3"><?= e(page_text($about, 'storyBody1')) ?></p>
+        <p class="section-sub mt-3"><?= e(page_text($about, 'storyBody2')) ?></p>
+      </div>
+      <div data-reveal>
+        <img src="<?= e(url_for((string) ($about['storyImage'] !== '' ? $about['storyImage'] : 'assets/img/about.jpg'))) ?>" alt="Bluelotus safety engineers on an industrial site" class="media-frame media-frame--tall" width="900" height="420" loading="lazy" data-fallback>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div data-reveal>
+        <span class="eyebrow"><?= e(page_text($about, 'approachEyebrow')) ?></span>
+        <h2 class="section-title"><?= e(page_text($about, 'approachTitle')) ?></h2>
+      </div>
+    </div>
+    <?php $approachTiles = about_approach_tiles($about); ?>
+    <?php if ($approachTiles): ?>
+    <div class="grid grid-3">
+      <?php foreach ($approachTiles as $tile): ?>
+      <div class="tile" data-reveal>
+        <div class="icon-wrap"><svg width="24" height="24" aria-hidden="true"><use href="<?= e(url_for('assets/img/sprite.svg')) ?>#icon-<?= e($tile['icon']) ?>"></use></svg></div>
+        <h3><?= e($tile['title']) ?></h3>
+        <p><?= e($tile['body']) ?></p>
+      </div>
+      <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+  </div>
+</section>
+
+<section class="section section--leaders">
+  <div class="container">
+    <div class="section-head section-head--center" data-reveal>
+      <span class="eyebrow"><?= e(page_text($about, 'teamEyebrow')) ?></span>
+      <h2 class="section-title"><?= e(page_text($about, 'teamTitle')) ?></h2>
+      <p class="section-sub"><?= e(page_text($about, 'teamIntro')) ?></p>
+    </div>
+    <div class="leader-grid"><?= $leadersHtml ?></div>
+  </div>
+</section>
+
+<?php page_foot(); ?>
